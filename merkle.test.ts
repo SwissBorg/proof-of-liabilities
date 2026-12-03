@@ -21,6 +21,7 @@ import {
   audCommHashCheck,
   AuditRootInterface,
   buildMerkleTree,
+  compareAuditPartitions,
   fullLeafHashDerive,
   UserLiabilitiesInterface,
   validateProof,
@@ -494,5 +495,22 @@ describe("Proof of solvency", () => {
       userLiabJson_7,
     );
     expect(largerTestOut).toEqual([false, null]);
+  });
+
+  test("same currency partitions sort by id, from either side", () => {
+    const btcA = { auditId: "part-b", value: { currency: "btc" } };
+    const btcB = { auditId: "part-a", value: { currency: "BTC" } };
+    const eth = { auditId: "part-c", value: { currency: "eth" } };
+    const forward = [btcA, eth, btcB].sort(compareAuditPartitions);
+    const backward = [eth, btcB, btcA].sort(compareAuditPartitions);
+    expect(forward.map((row) => row.auditId)).toEqual([
+      "part-a",
+      "part-b",
+      "part-c",
+    ]);
+    expect(backward.map((row) => row.auditId)).toEqual(
+      forward.map((row) => row.auditId),
+    );
+    expect(compareAuditPartitions(btcB, btcB)).toBe(0);
   });
 });

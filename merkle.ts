@@ -136,6 +136,21 @@ interface MaybeEmptyNodeLeaf {
   digest: string | null;
 }
 
+// Equal currencies used to compare as greater in both directions, so the
+// commitment hash depended on Map insertion order.
+export function compareAuditPartitions(
+  a: { auditId: string; value: { currency: string } },
+  b: { auditId: string; value: { currency: string } },
+) {
+  const left = a.value.currency.toUpperCase();
+  const right = b.value.currency.toUpperCase();
+  if (left < right) return -1;
+  if (left > right) return 1;
+  if (a.auditId < b.auditId) return -1;
+  if (a.auditId > b.auditId) return 1;
+  return 0;
+}
+
 // Verification of the audit commitment hash derived from the Merkle tree root nodes (audit partition commitments)
 // Return boolean
 export async function audCommHashCheck(
@@ -147,13 +162,7 @@ export async function audCommHashCheck(
     auditId,
     value,
   }));
-  auditIdToDataEntries.sort((a, b) => {
-    if (a.value.currency.toUpperCase() < b.value.currency.toUpperCase()) {
-      return -1;
-    } else {
-      return 1;
-    }
-  });
+  auditIdToDataEntries.sort(compareAuditPartitions);
 
   auditIdToDataEntries.forEach((node) => {
     input = concat(
